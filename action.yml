@@ -17,6 +17,26 @@ inputs:
     required: true
     type: string
 
+  registry:
+    description: 'Registry that holds the image, such as docker.io'
+    required: false
+    default: 'ghcr.io'
+    type: string
+  image_name:
+    description: 'Image name without registry and label. Default: the repository, owner/name'
+    required: false
+    type: string
+  registry_username:
+    description: 'Default: the user that started the workflow'
+    required: false
+    type: string
+  registry_password:
+    description: >
+      Default for ghcr.io: github_token. For any other registry there is none, and without it
+      the action does not log in, which is enough for a public image
+    required: false
+    type: string
+
   kubeconfig:
     required: true
     type: string
@@ -74,19 +94,25 @@ runs:
         kubeconfig: ${{ inputs.kubeconfig }}
         context: ${{ inputs.kubeconfig_context }}
 
-    - name: Login to GitHub Container Registry
+    # github_token never goes to a registry other than GitHub's
+    - name: Login to the registry
+      if: inputs.registry == 'ghcr.io' || inputs.registry_password != ''
       uses: docker/login-action@v3
       with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ inputs.github_token }}
+        registry: ${{ inputs.registry }}
+        username: ${{ inputs.registry_username || github.actor }}
+        password: ${{ inputs.registry_password || inputs.github_token }}
 
     - name: Get image digest
       id: find_digest
       shell: bash
       env:
-        IMAGE_TAG: ghcr.io/${{ github.repository }}:${{ inputs.image_label }}
+        REGISTRY: ${{ inputs.registry }}
+        IMAGE_NAME: ${{ inputs.image_name || github.repository }}
+        IMAGE_LABEL: ${{ inputs.image_label }}
       run: |
+        # Docker refuses capitals in an image name, and owner or repo names may have them
+        IMAGE_TAG="$REGISTRY/${IMAGE_NAME,,}:$IMAGE_LABEL"
         echo getting digest from \`$IMAGE_TAG\` >> $GITHUB_STEP_SUMMARY
         docker image pull $IMAGE_TAG
         digest=$(docker inspect $IMAGE_TAG | jq -r '.[].RepoDigests | first' | cut -d @ -f 2)
