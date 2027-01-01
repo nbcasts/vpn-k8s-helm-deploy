@@ -17,3 +17,17 @@
           vpn_wireguard_private_key: ${{ secrets.VPN_WIREGUARD_PRIVATE_KEY }}
           vpn_wireguard_preshared_key: ${{ secrets.VPN_WIREGUARD_PRESHARED_KEY }}
 ```
+
+## Another registry
+
+The image comes from `ghcr.io/<owner>/<repository>` unless the caller says otherwise:
+
+```
+          registry: docker.io
+          image_name: my-user/my-app
+          registry_username: ${{ vars.DOCKERHUB_USERNAME }}
+          registry_password: ${{ secrets.DOCKERHUB_TOKEN }}
+```
+
+`github_token` is only sent to `ghcr.io`. For any other registry, leave `registry_password` out
+if the image is public, and the action does not log in.
