@@ -85,8 +85,10 @@ runs:
       id: find_digest
       shell: bash
       env:
-        IMAGE_TAG: ghcr.io/${{ github.repository }}:${{ inputs.image_label }}
+        IMAGE_LABEL: ${{ inputs.image_label }}
       run: |
+        # Docker refuses capitals in an image name, and owner or repo names may have them
+        IMAGE_TAG="ghcr.io/${GITHUB_REPOSITORY,,}:$IMAGE_LABEL"
         echo getting digest from \`$IMAGE_TAG\` >> $GITHUB_STEP_SUMMARY
         docker image pull $IMAGE_TAG
         digest=$(docker inspect $IMAGE_TAG | jq -r '.[].RepoDigests | first' | cut -d @ -f 2)
